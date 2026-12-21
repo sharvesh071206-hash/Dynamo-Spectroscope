@@ -283,6 +283,36 @@ window.FS = window.FS || {};
     state.spotlight.angle += state.spotlight.speed * dt;
   }
 
+  function updateBackspin(state, dt) {
+    if (!state.currentLevel.hasBackspin) return;
+    const bs = state.backspin;
+
+    if (bs.activeTimer > 0) {
+      bs.activeTimer = Math.max(0, bs.activeTimer - dt);
+      state.spectroscope.targetAngle += bs.direction * 22 * dt;
+      if (bs.activeTimer === 0) {
+        bs.cooldown = 8.5 + Math.random() * 2;
+      }
+      return;
+    }
+
+    if (bs.warningTimer > 0) {
+      bs.warningTimer = Math.max(0, bs.warningTimer - dt);
+      if (bs.warningTimer === 0) {
+        bs.activeTimer = 1.6;
+        bs.direction = Math.random() < 0.5 ? -1 : 1;
+        setBanner(state, "BACKSPIN SPIKE! Steady the flywheel.", "error", 1.6);
+      }
+      return;
+    }
+
+    bs.cooldown -= dt;
+    if (bs.cooldown <= 0) {
+      bs.warningTimer = 1.8;
+      setBanner(state, "⚠ Torque spike incoming...", "warn", 1.7);
+    }
+  }
+
   function update(state, dt) {
     state.elapsed += dt;
     state.spectroscope.spinPhase += dt;
@@ -296,6 +326,7 @@ window.FS = window.FS || {};
       updatePlayer(state, dt);
       updateSpectroscope(state, dt);
       updateSpotlight(state, dt);
+      updateBackspin(state, dt);
       updateTutorial(state);
     }
   }

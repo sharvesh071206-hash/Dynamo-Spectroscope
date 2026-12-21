@@ -524,6 +524,23 @@ window.FS = window.FS || {};
     ctx.setLineDash([]);
     ctx.restore();
 
+    // Backspin warning / active torque visual ring
+    if (backspinWarn || backspinActive) {
+      ctx.save();
+      ctx.strokeStyle = backspinActive ? "#fb7185" : "#fbbf24";
+      ctx.lineWidth = 3.5;
+      ctx.setLineDash([12, 8]);
+      ctx.beginPath();
+      ctx.arc(0, 0, r + 24, t * (backspinActive ? -4.5 : 2.2), t * (backspinActive ? -4.5 : 2.2) + Math.PI * 1.6);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = backspinActive ? "#fda4af" : "#fde68a";
+      ctx.font = "800 10px 'Cascadia Code', monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(backspinActive ? "BACKSPIN!" : "SPIKE WARN", 0, -r - 22);
+      ctx.restore();
+    }
+
     // Angle readout badge below machine
     ctx.fillStyle = "rgba(9, 17, 36, 0.85)";
     ctx.strokeStyle = "rgba(56, 189, 248, 0.42)";
