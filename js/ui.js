@@ -73,6 +73,34 @@ window.FS = window.FS || {};
     `;
   }
 
+  function renderResultOverlay(state, won) {
+    const unlockedCount = state.locks.filter((l) => l.status === "unlocked").length;
+    const best = state.progress.bestScores[`level-${state.currentLevel.id}`] || state.score;
+    const canContinue = won && state.levelIndex === 0;
+
+    return `
+      <div class="overlay-center">
+        <div class="modal-card" style="text-align:center;">
+          <div class="title-eyebrow" style="color:${won ? "var(--green)" : "var(--coral)"};">${state.currentLevel.name}</div>
+          <h2 class="title-heading" style="font-size:38px;margin-bottom:10px;">${won ? "Calibration Complete" : "Time Expired"}</h2>
+          <p class="title-desc" style="margin:0 auto 20px;">
+            ${won ? (canContinue ? "Hydrogen Seal unlocked! Level 2 is now open." : "Both elemental locks matched. Facility stabilized!") : "The turbine timer ran out before all absorption lines were locked."}
+          </p>
+          <div class="level-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:22px;">
+            <div class="control-row" style="flex-direction:column;gap:2px;"><span class="metric-label">Score</span><strong class="metric-val tabular" style="font-size:20px;">${state.score}</strong></div>
+            <div class="control-row" style="flex-direction:column;gap:2px;"><span class="metric-label">Locks</span><strong class="metric-val tabular" style="font-size:20px;color:var(--green);">${unlockedCount}/${state.locks.length}</strong></div>
+            <div class="control-row" style="flex-direction:column;gap:2px;"><span class="metric-label">Best</span><strong class="metric-val tabular" style="font-size:20px;color:var(--amber);">${best}</strong></div>
+          </div>
+          <div class="title-actions" style="justify-content:center;">
+            ${canContinue ? `<button type="button" class="btn btn-amber" data-action="next-level">Continue to Level 2</button>` : ""}
+            <button type="button" class="btn btn-primary" data-action="restart">Restart Level</button>
+            <button type="button" class="btn btn-ghost" data-action="title">Title Screen</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   function attachOverlayEvents(overlay, state) {
     overlay.onclick = (e) => {
       const btn = e.target.closest("[data-action]");
@@ -86,6 +114,15 @@ window.FS = window.FS || {};
         lastOverlayKey = "";
       } else if (action === "play") {
         window.FS.Engine.startLevel(state, state.levelIndex);
+        lastOverlayKey = "";
+      } else if (action === "restart") {
+        window.FS.Engine.startLevel(state, state.levelIndex);
+        lastOverlayKey = "";
+      } else if (action === "next-level") {
+        window.FS.Engine.startLevel(state, 1);
+        lastOverlayKey = "";
+      } else if (action === "title") {
+        state.screen = CONSTANTS.SCREENS.TITLE;
         lastOverlayKey = "";
       } else if (action === "open-controls") {
         state.previousScreen = state.screen;
@@ -264,6 +301,10 @@ window.FS = window.FS || {};
           overlay.innerHTML = renderTitleOverlay(state);
         } else if (state.screen === CONSTANTS.SCREENS.CONTROLS) {
           overlay.innerHTML = renderControlsOverlay();
+        } else if (state.screen === CONSTANTS.SCREENS.VICTORY) {
+          overlay.innerHTML = renderResultOverlay(state, true);
+        } else if (state.screen === CONSTANTS.SCREENS.DEFEAT) {
+          overlay.innerHTML = renderResultOverlay(state, false);
         } else {
           overlay.innerHTML = "";
         }

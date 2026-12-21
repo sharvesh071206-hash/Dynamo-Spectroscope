@@ -292,6 +292,17 @@ window.FS = window.FS || {};
         const nextLock = state.locks.find((l) => l.status !== "unlocked");
         if (nextLock) {
           selectLock(state, nextLock.id);
+        } else {
+          const timeBonus = Math.ceil(state.timeRemaining) * 5;
+          state.score += timeBonus;
+          state.lastTimeBonus = timeBonus;
+          if (state.levelIndex === 0) {
+            state.progress.level2Unlocked = true;
+          }
+          const key = `level-${state.currentLevel.id}`;
+          state.progress.bestScores[key] = Math.max(state.progress.bestScores[key] || 0, state.score);
+          window.FS.State.saveProgress(state.progress);
+          state.screen = CONSTANTS.SCREENS.VICTORY;
         }
       } else {
         lock.status = "partial";
@@ -381,6 +392,11 @@ window.FS = window.FS || {};
 
     if (state.screen === CONSTANTS.SCREENS.PLAYING) {
       state.timeRemaining = Math.max(0, state.timeRemaining - dt);
+      if (state.timeRemaining <= 0) {
+        state.screen = CONSTANTS.SCREENS.DEFEAT;
+        setBanner(state, "Time expired!", "error", 2.4);
+        return;
+      }
       updatePlayer(state, dt);
       updateSpectroscope(state, dt);
       updateSpotlight(state, dt);
