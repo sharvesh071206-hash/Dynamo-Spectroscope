@@ -27,6 +27,9 @@ window.FS = window.FS || {};
         if (e.code === "Space" && !e.repeat) {
           state.spectroscope.beamActive = !state.spectroscope.beamActive;
         }
+        if ((e.code === "Enter" || e.code === "KeyF") && !e.repeat) {
+          window.FS.Engine.confirmMatch(state);
+        }
       }
     });
 
@@ -92,10 +95,20 @@ window.FS = window.FS || {};
       { passive: false }
     );
 
-    // Click lock cards inside right side panel
+    // Click lock cards or confirm button inside right side panel
     const panel = document.getElementById("lock-panel");
     if (panel) {
       panel.addEventListener("click", (e) => {
+        const confirmBtn = e.target.closest("[data-action='confirm-match']");
+        if (confirmBtn) {
+          window.FS.Engine.confirmMatch(state);
+          return;
+        }
+        const beamBtn = e.target.closest("[data-action='toggle-beam']");
+        if (beamBtn) {
+          state.spectroscope.beamActive = !state.spectroscope.beamActive;
+          return;
+        }
         const card = e.target.closest("[data-select-lock]");
         if (card) {
           window.FS.Engine.selectLock(state, card.getAttribute("data-select-lock"));

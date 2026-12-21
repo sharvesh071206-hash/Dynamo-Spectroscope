@@ -172,11 +172,94 @@ window.FS = window.FS || {};
     s.angle += diff * Math.min(1, dt * 10);
   }
 
+  function setBanner(state, message, tone, duration) {
+    state.feedback.banner = message;
+    state.feedback.tone = tone || "info";
+    state.feedback.timer = duration || 2.1;
+  }
+
+  function getClosestTarget(lock, normAngle) {
+    let bestDeg = null;
+    let bestDiff = Infinity;
+    lock.targetAngles.forEach((deg) => {
+      if (lock.matchedAngles.includes(deg)) return;
+      const d = Math.abs(normAngle - deg);
+      if (d < bestDiff) {
+        bestDiff = d;
+        bestDeg = deg;
+      }
+    });
+    return { deg: bestDeg, diff: bestDiff };
+  }
+
+  function getAlignmentPreview(state) {
+    const lock = state.locks.find((l) => l.id === state.selectedLockId);
+    if (!lock || lock.status === "unlocked") return { aligned: false, lock: null, diff: Infinity, deg: null };
+    const norm = wrapAngle180(state.spectroscope.angle);
+    const closest = getClosestTarget(lock, norm);
+    return {
+      aligned: state.spectroscope.beamActive && closest.diff <= CONSTANTS.FLYWHEEL.MATCH_TOLERANCE_DEG,
+      lock,
+      diff: closest.diff,
+      deg: closest.deg,
+      norm
+    };
+  }
+
+  function confirmMatch(state) {
+    if (state.screen !== CONSTANTS.SCREENS.PLAYING) return;
+    const lock = state.locks.find((l) => l.id === state.selectedLockId);
+    if (!lock) return;
+
+    if (lock.status === "unlocked") {
+      setBanner(state, `${lock.name} is already unlocked.`, "info", 1.6);
+      return;
+    }
+
+    if (!state.spectroscope.beamActive) {
+      setBanner(state, "Activate the beam first (Space) to compare light bands.", "warn", 2.0);
+      return;
+    }
+
+    const norm = wrapAngle180(state.spectroscope.angle);
+    const closest = getClosestTarget(lock, norm);
+    if (closest.deg === null) return;
+
+    if (closest.diff <= CONSTANTS.FLYWHEEL.MATCH_TOLERANCE_DEG) {
+      lock.matchedAngles.push(closest.deg);
+      state.combo += 1;
+      const lineScore = 150 + Math.min(state.combo - 1, 4) * 40;
+      state.score += lineScore;
+
+      if (lock.matchedAngles.length >= lock.targetAngles.length) {
+        lock.status = "unlocked";
+        state.score += 350;
+        setBanner(state, `${lock.name} UNLOCKED! +${lineScore + 350} pts`, "success", 2.6);
+        const nextLock = state.locks.find((l) => l.status !== "unlocked");
+        if (nextLock) {
+          selectLock(state, nextLock.id);
+        }
+      } else {
+        lock.status = "partial";
+        setBanner(state, `Line ${closest.deg}° locked! (${lock.matchedAngles.length}/${lock.targetAngles.length}) +${lineScore} pts`, "success", 2.0);
+      }
+    } else {
+      state.combo = 0;
+      const hint = closest.deg > norm ? "Rotate higher (E)" : "Rotate lower (Q)";
+      setBanner(state, `Misaligned by ${Math.round(closest.diff)}°. ${hint}.`, "error", 2.0);
+    }
+  }
+
   function update(state, dt) {
     state.elapsed += dt;
     state.spectroscope.spinPhase += dt;
 
+    if (state.feedback.timer > 0) {
+      state.feedback.timer = Math.max(0, state.feedback.timer - dt);
+    }
+
     if (state.screen === CONSTANTS.SCREENS.PLAYING) {
+      state.timeRemaining = Math.max(0, state.timeRemaining - dt);
       updatePlayer(state, dt);
       updateSpectroscope(state, dt);
     }
@@ -192,6 +275,9 @@ window.FS = window.FS || {};
     startLevel,
     selectLock,
     cycleLock,
-    wrapAngle180
+    wrapAngle180,
+    confirmMatch,
+    getAlignmentPreview,
+    setBanner
   };
 })();

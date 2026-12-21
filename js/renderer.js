@@ -726,6 +726,43 @@ window.FS = window.FS || {};
     ctx.restore();
   }
 
+  function drawFeedbackBanner(ctx, state) {
+    const fb = state.feedback;
+    if (!fb || fb.timer <= 0 || !fb.banner) return;
+
+    const alpha = Math.min(1, fb.timer / 0.35);
+    const border =
+      fb.tone === "success"
+        ? "#34d399"
+        : fb.tone === "error"
+          ? "#fb7185"
+          : fb.tone === "warn"
+            ? "#fbbf24"
+            : "#22d3ee";
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.font = "700 14px 'Segoe UI', system-ui, sans-serif";
+    const textW = ctx.measureText(fb.banner).width;
+    const bw = Math.max(260, textW + 44);
+    const bx = CONSTANTS.CANVAS_WIDTH / 2 - bw / 2;
+    const by = 92;
+
+    ctx.fillStyle = "rgba(8, 15, 30, 0.92)";
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, bw, 36, 18);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#f8fafc";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(fb.banner, CONSTANTS.CANVAS_WIDTH / 2, by + 18);
+    ctx.restore();
+  }
+
   function render(ctx, state) {
     const w = CONSTANTS.CANVAS_WIDTH;
     const h = CONSTANTS.CANVAS_HEIGHT;
@@ -738,6 +775,7 @@ window.FS = window.FS || {};
       drawLocks(ctx, state);
       drawSpectroscope(ctx, state);
       drawPlayer(ctx, state);
+      drawFeedbackBanner(ctx, state);
     }
 
     // Animated spectral light bands for the title screen backdrop

@@ -161,12 +161,26 @@ window.FS = window.FS || {};
       })
       .join("");
 
+    const preview = window.FS.Engine.getAlignmentPreview(state);
+    const alignHint = preview.lock
+      ? preview.aligned
+        ? `<div style="margin-top:8px;font-size:12px;font-weight:700;color:var(--green);">● LINE ALIGNED — Press Enter to lock!</div>`
+        : state.spectroscope.beamActive
+          ? `<div style="margin-top:8px;font-size:12px;color:var(--amber);">Nearest target: ${preview.deg}° (off by ${Math.round(preview.diff)}°)</div>`
+          : `<div style="margin-top:8px;font-size:12px;color:var(--text-muted);">Beam offline — press Space to scan.</div>`
+      : "";
+
     return `
       <div class="panel-heading">
         <span>Lock Patterns</span>
-        <span class="tabular" style="color:var(--text-muted);font-size:11px;">${Math.round(state.spectroscope.angle)}°</span>
+        <span class="tabular" style="color:var(--text-muted);font-size:11px;">${Math.round(((state.spectroscope.angle % 180) + 180) % 180)}°</span>
       </div>
       ${cards}
+      <div style="display:grid;gap:8px;margin-top:10px;">
+        <button type="button" class="btn btn-ghost" style="width:100%;padding:8px 12px;font-size:12px;" data-action="toggle-beam">${state.spectroscope.beamActive ? "Beam: ON (Space)" : "Turn Beam ON (Space)"}</button>
+        <button type="button" class="btn ${preview.aligned ? "btn-amber" : "btn-primary"}" style="width:100%;padding:9px 12px;font-size:12px;" data-action="confirm-match">Confirm Match (Enter)</button>
+      </div>
+      ${alignHint}
       <div style="margin-top:12px;padding:10px;border-radius:8px;background:rgba(9,17,36,0.58);border:1px solid var(--border-subtle);font-size:12px;color:var(--text-secondary);">
         <strong style="color:var(--cyan);">Objective:</strong> ${state.currentLevel.objective}
       </div>
@@ -197,7 +211,7 @@ window.FS = window.FS || {};
       }
     }
     if (panel) {
-      const panelKey = `${state.currentLevel.id}|${state.selectedLockId}|${Math.round(state.spectroscope.angle)}|${state.locks.map((l) => `${l.status}:${l.matchedAngles.length}`).join(",")}`;
+      const panelKey = `${state.currentLevel.id}|${state.selectedLockId}|${state.spectroscope.beamActive}|${Math.round(state.spectroscope.angle)}|${state.locks.map((l) => `${l.status}:${l.matchedAngles.length}`).join(",")}`;
       if (panelKey !== lastPanelKey) {
         lastPanelKey = panelKey;
         panel.innerHTML = renderLockPanel(state);
