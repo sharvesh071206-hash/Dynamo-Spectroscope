@@ -103,6 +103,12 @@ window.FS = window.FS || {};
 
   function renderHudBar(state) {
     const unlockedCount = state.locks.filter((l) => l.status === "unlocked").length;
+    const totalLocks = state.locks.length || 1;
+    const lockPct = Math.round((unlockedCount / totalLocks) * 100);
+    const timeSec = Math.max(0, Math.ceil(state.timeRemaining));
+    const timePct = Math.max(0, Math.min(100, Math.round((state.timeRemaining / state.currentLevel.timeLimit) * 100)));
+    const timeClass = timeSec <= 15 ? "danger" : timeSec <= 30 ? "warn" : "";
+
     return `
       <div class="hud-row">
         <div class="hud-brand">
@@ -110,11 +116,27 @@ window.FS = window.FS || {};
           <span class="level-badge">${state.currentLevel.name}</span>
         </div>
         <div class="hud-metrics">
-          <span class="metric-chip"><span class="metric-label">Score</span><span class="metric-val tabular">${state.score}</span></span>
-          <span class="metric-chip"><span class="metric-label">Time</span><span class="metric-val tabular">${Math.max(0, Math.ceil(state.timeRemaining))}s</span></span>
-          <span class="metric-chip"><span class="metric-label">Locks</span><span class="metric-val tabular">${unlockedCount}/${state.locks.length}</span></span>
+          <span class="metric-chip">
+            <svg class="hud-icon" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9 12 2"/></svg>
+            <span class="metric-label">Score</span>
+            <span class="metric-val tabular">${state.score}</span>
+          </span>
+          <span class="metric-chip ${timeClass}">
+            <svg class="hud-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            <span class="metric-label">Time</span>
+            <span class="metric-val tabular">${timeSec}s</span>
+            <span class="hud-progress"><span style="width:${timePct}%;background:${timeSec <= 15 ? "#fb7185" : timeSec <= 30 ? "#f59e0b" : "#22d3ee"}"></span></span>
+          </span>
+          <span class="metric-chip">
+            <svg class="hud-icon" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+            <span class="metric-label">Locks</span>
+            <span class="metric-val tabular" style="color:var(--green)">${unlockedCount}/${totalLocks}</span>
+            <span class="hud-progress"><span style="width:${lockPct}%;background:#34d399"></span></span>
+          </span>
+          ${state.screen === CONSTANTS.SCREENS.PLAYING ? `<button type="button" class="btn btn-ghost hud-mini-btn" data-action="go-title">Menu</button>` : ""}
         </div>
       </div>
+      ${state.screen === CONSTANTS.SCREENS.PLAYING ? `<div class="hud-objective"><strong style="color:var(--cyan);font-size:10px;letter-spacing:0.08em;text-transform:uppercase;">Objective</strong><span>${state.currentLevel.objective}</span></div>` : ""}
     `;
   }
 
@@ -204,10 +226,16 @@ window.FS = window.FS || {};
     const overlay = document.getElementById("overlay-layer");
 
     if (hud) {
-      const hudKey = `${state.currentLevel.id}|${state.score}|${Math.ceil(state.timeRemaining)}|${state.locks.filter((l) => l.status === "unlocked").length}`;
+      const hudKey = `${state.screen}|${state.currentLevel.id}|${state.score}|${Math.ceil(state.timeRemaining)}|${state.locks.filter((l) => l.status === "unlocked").length}`;
       if (hudKey !== lastHudKey) {
         lastHudKey = hudKey;
         hud.innerHTML = renderHudBar(state);
+        hud.onclick = (e) => {
+          if (e.target.closest("[data-action='go-title']")) {
+            state.screen = CONSTANTS.SCREENS.TITLE;
+            lastOverlayKey = "";
+          }
+        };
       }
     }
     if (panel) {
