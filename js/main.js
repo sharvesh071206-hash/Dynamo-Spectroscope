@@ -24,6 +24,9 @@ window.FS = window.FS || {};
         if (e.code === "Tab") {
           window.FS.Engine.cycleLock(state);
         }
+        if (e.code === "Space" && !e.repeat) {
+          state.spectroscope.beamActive = !state.spectroscope.beamActive;
+        }
       }
     });
 

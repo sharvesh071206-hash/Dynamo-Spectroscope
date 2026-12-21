@@ -137,6 +137,12 @@ window.FS = window.FS || {};
             return `<span class="spectrum-line" style="left:${pct}%;background:${matched ? "#34d399" : lock.color};box-shadow:0 0 6px ${matched ? "#34d399" : lock.color};"></span>`;
           })
           .join("");
+        const normAngle = ((state.spectroscope.angle % 180) + 180) % 180;
+        const needlePct = (normAngle / 180) * 100;
+        const liveNeedle =
+          isSelected && state.spectroscope.beamActive
+            ? `<span class="spectrum-line" style="left:${needlePct}%;width:2px;background:#ffffff;box-shadow:0 0 8px #22d3ee;"></span>`
+            : "";
         return `
           <div class="lock-card ${isSelected ? "selected" : ""} ${lock.status === "unlocked" ? "unlocked" : ""}" data-select-lock="${lock.id}">
             <div class="lock-card-head">
@@ -149,7 +155,7 @@ window.FS = window.FS || {};
               </div>
               <span class="lock-status-pill ${statusClass}">${lock.status}</span>
             </div>
-            <div class="spectrum-bar" title="Target absorption lines">${targetTicks}</div>
+            <div class="spectrum-bar" title="Target absorption lines">${targetTicks}${liveNeedle}</div>
           </div>
         `;
       })

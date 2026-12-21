@@ -646,6 +646,86 @@ window.FS = window.FS || {};
     });
   }
 
+  function drawSpectralBeam(ctx, state) {
+    const s = state.spectroscope;
+    if (!s.beamActive) return;
+
+    const targetLock = state.locks.find((l) => l.id === state.selectedLockId) || state.locks[0];
+    if (!targetLock) return;
+
+    const t = state.elapsed;
+    const normAngle = ((s.angle % 180) + 180) % 180;
+    const dx = targetLock.x - s.x;
+    const dy = targetLock.y - s.y;
+    const dist = Math.hypot(dx, dy);
+    const dirAngle = Math.atan2(dy, dx);
+
+    ctx.save();
+    ctx.translate(s.x, s.y);
+    ctx.rotate(dirAngle);
+
+    // Controlled translucent prism fan between machine and lock
+    const spreadBase = 14 + Math.sin((normAngle * Math.PI) / 180) * 18;
+    const bands = CONSTANTS.SPECTRUM;
+    bands.forEach((band, idx) => {
+      const ratio = idx / (bands.length - 1) - 0.5;
+      const offset = ratio * spreadBase * 2 + Math.sin(t * 5 + idx * 0.9 + normAngle * 0.08) * 2.2;
+      const bandGrad = ctx.createLinearGradient(0, 0, dist - targetLock.radius, offset);
+      bandGrad.addColorStop(0, "rgba(255,255,255,0.42)");
+      bandGrad.addColorStop(0.28, band.color);
+      bandGrad.addColorStop(1, "rgba(255,255,255,0.06)");
+
+      ctx.save();
+      ctx.globalAlpha = 0.28;
+      ctx.strokeStyle = bandGrad;
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.moveTo(s.radius * 0.15, 0);
+      ctx.lineTo(dist - targetLock.radius - 6, offset);
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // Crisp central white-cyan excitation beam
+    const coreGrad = ctx.createLinearGradient(0, 0, dist - targetLock.radius, 0);
+    coreGrad.addColorStop(0, "rgba(255, 255, 255, 0.82)");
+    coreGrad.addColorStop(0.65, "rgba(34, 211, 238, 0.55)");
+    coreGrad.addColorStop(1, "rgba(34, 211, 238, 0.18)");
+    ctx.strokeStyle = coreGrad;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(s.radius * 0.15, 0);
+    ctx.lineTo(dist - targetLock.radius - 4, 0);
+    ctx.stroke();
+
+    // Subtle moving energy beads along the beam
+    for (let i = 0; i < 4; i++) {
+      const prog = ((t * 0.85 + i * 0.25) % 1);
+      const bx = 28 + prog * Math.max(20, dist - targetLock.radius - 36);
+      ctx.fillStyle = "rgba(224, 242, 254, 0.65)";
+      ctx.beginPath();
+      ctx.arc(bx, 0, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Small live wavelength readout bar right in front of the selected lock
+    ctx.restore();
+
+    const barW = 92;
+    const barX = targetLock.x - barW / 2;
+    const barY = targetLock.y + targetLock.radius + 16;
+    const needleX = barX + 6 + (normAngle / 180) * (barW - 12);
+
+    ctx.save();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(needleX, barY - 3);
+    ctx.lineTo(needleX, barY + 17);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function render(ctx, state) {
     const w = CONSTANTS.CANVAS_WIDTH;
     const h = CONSTANTS.CANVAS_HEIGHT;
@@ -654,6 +734,7 @@ window.FS = window.FS || {};
     drawTurbineEnvironment(ctx, state);
 
     if (state.screen === CONSTANTS.SCREENS.PLAYING || state.screen === CONSTANTS.SCREENS.VICTORY || state.screen === CONSTANTS.SCREENS.DEFEAT) {
+      drawSpectralBeam(ctx, state);
       drawLocks(ctx, state);
       drawSpectroscope(ctx, state);
       drawPlayer(ctx, state);
