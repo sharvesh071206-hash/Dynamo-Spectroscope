@@ -45,8 +45,8 @@ window.FS.LEVELS = [
     playerStart: { x: 210, y: 360 },
     spectroscope: { x: 590, y: 360 },
     obstacles: [
-      { id: "lane-divider-top", x: 760, y: 120, w: 32, h: 170, kind: "pillar" },
-      { id: "lane-divider-bottom", x: 760, y: 430, w: 32, h: 170, kind: "pillar" }
+      { id: "lane-divider-top", x: 736, y: 120, w: 28, h: 175, kind: "pillar" },
+      { id: "lane-divider-bottom", x: 736, y: 425, w: 28, h: 175, kind: "pillar" }
     ],
     locks: [
       {

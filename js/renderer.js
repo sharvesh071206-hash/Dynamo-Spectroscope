@@ -163,23 +163,48 @@ window.FS = window.FS || {};
       ctx.restore();
     }
 
-    // Level-specific lane striping
+    // Level-specific dual-lane layout for Level 2
     if (state.currentLevel.id === 2) {
       ctx.save();
-      ctx.setLineDash([12, 12]);
-      ctx.strokeStyle = "rgba(245, 158, 11, 0.22)";
+      // Distinct tinted North Lane (Sodium / Amber)
+      const northGrad = ctx.createLinearGradient(760, 86, deckX + deckW - 12, 86);
+      northGrad.addColorStop(0, "rgba(245, 158, 11, 0.03)");
+      northGrad.addColorStop(1, "rgba(245, 158, 11, 0.11)");
+      ctx.fillStyle = northGrad;
+      drawRoundedRect(ctx, 770, 92, deckX + deckW - 786, h / 2 - 104, 12);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(245, 158, 11, 0.28)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Distinct tinted South Lane (Mercury / Sky Blue)
+      const southGrad = ctx.createLinearGradient(760, h / 2 + 12, deckX + deckW - 12, h / 2 + 12);
+      southGrad.addColorStop(0, "rgba(56, 189, 248, 0.03)");
+      southGrad.addColorStop(1, "rgba(56, 189, 248, 0.11)");
+      ctx.fillStyle = southGrad;
+      drawRoundedRect(ctx, 770, h / 2 + 12, deckX + deckW - 786, h / 2 - 104, 12);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.28)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Center bulkhead divider stripe
+      ctx.setLineDash([12, 10]);
+      ctx.strokeStyle = "rgba(226, 232, 240, 0.22)";
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(760, h / 2);
-      ctx.lineTo(deckX + deckW - 24, h / 2);
+      ctx.moveTo(750, h / 2);
+      ctx.lineTo(deckX + deckW - 18, h / 2);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = "rgba(245, 158, 11, 0.35)";
+
+      // Lane headers
       ctx.font = "700 11px 'Cascadia Code', monospace";
-      ctx.textAlign = "right";
-      ctx.fillText("NORTH LANE · Na", deckX + deckW - 28, 108);
-      ctx.fillStyle = "rgba(56, 189, 248, 0.38)";
-      ctx.fillText("SOUTH LANE · Hg", deckX + deckW - 28, h - 98);
+      ctx.textAlign = "left";
+      ctx.fillStyle = "rgba(251, 191, 36, 0.72)";
+      ctx.fillText("NORTH LANE · SODIUM (Na)", 804, 118);
+      ctx.fillStyle = "rgba(125, 211, 252, 0.72)";
+      ctx.fillText("SOUTH LANE · MERCURY (Hg)", 804, h - 104);
       ctx.restore();
     }
 
