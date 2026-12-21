@@ -134,6 +134,35 @@ window.FS = window.FS || {};
     }
     ctx.restore();
 
+    // Level 1 calm visual guide: subtle deck labels and directional flow chevrons
+    if (state.currentLevel.id === 1) {
+      ctx.save();
+      ctx.fillStyle = "rgba(34, 211, 238, 0.28)";
+      ctx.font = "700 11px 'Cascadia Code', monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("START ZONE", 250, 444);
+      ctx.fillText("CALIBRATION AXIS", 610, 488);
+      ctx.fillText("TARGET LOCK", 990, 488);
+
+      // Gentle animated flow chevrons from player start toward spectroscope & lock
+      const drawChevrons = (x1, x2, y) => {
+        for (let i = 0; i < 3; i++) {
+          const cx = x1 + ((x2 - x1) * (i + 0.5)) / 3;
+          const alpha = 0.16 + 0.22 * (0.5 + 0.5 * Math.sin(t * 3 - i * 1.1));
+          ctx.strokeStyle = `rgba(34, 211, 238, ${alpha.toFixed(2)})`;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(cx - 6, y - 9);
+          ctx.lineTo(cx + 4, y);
+          ctx.lineTo(cx - 6, y + 9);
+          ctx.stroke();
+        }
+      };
+      drawChevrons(325, 515, 375);
+      drawChevrons(705, 915, 375);
+      ctx.restore();
+    }
+
     // Level-specific lane striping
     if (state.currentLevel.id === 2) {
       ctx.save();

@@ -7,15 +7,16 @@ window.FS.LEVELS = [
     name: "Level 1: Turbine Bay",
     subtitle: "Starter Calibration",
     objective: "Match the lock's light lines.",
-    timeLimit: 120,
+    timeLimit: 150,
     hasTutorial: true,
     hasSpotlight: false,
     hasBackspin: false,
-    playerStart: { x: 240, y: 520 },
-    spectroscope: { x: 640, y: 400 },
+    playerStart: { x: 250, y: 375 },
+    spectroscope: { x: 610, y: 375 },
     obstacles: [
-      { id: "pipe-nw", x: 90, y: 120, w: 170, h: 48, kind: "pipe" },
-      { id: "pipe-ne", x: 1020, y: 120, w: 170, h: 48, kind: "pipe" }
+      { id: "pipe-nw", x: 90, y: 126, w: 185, h: 46, kind: "pipe" },
+      { id: "pipe-ne", x: 1005, y: 126, w: 185, h: 46, kind: "pipe" },
+      { id: "pipe-sw", x: 90, y: 552, w: 185, h: 46, kind: "pipe" }
     ],
     locks: [
       {
@@ -23,9 +24,10 @@ window.FS.LEVELS = [
         name: "Hydrogen Seal",
         symbol: "H",
         element: "Hydrogen",
-        x: 980,
-        y: 360,
-        radius: 42,
+        lane: "Main Bay",
+        x: 990,
+        y: 375,
+        radius: 44,
         targetAngles: [35, 95, 145],
         color: "#22d3ee"
       }
