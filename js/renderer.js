@@ -473,6 +473,150 @@ window.FS = window.FS || {};
     ctx.restore();
   }
 
+  function drawHexagon(ctx, x, y, r) {
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3 - Math.PI / 6;
+      const px = x + Math.cos(a) * r;
+      const py = y + Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+  }
+
+  function drawLocks(ctx, state) {
+    const t = state.elapsed;
+
+    state.locks.forEach((lock) => {
+      const isSelected = lock.id === state.selectedLockId;
+      const isNearby = lock.id === state.nearbyLockId;
+      const matchedCount = lock.matchedAngles.length;
+      const totalCount = lock.targetAngles.length;
+      const isUnlocked = lock.status === "unlocked";
+      const isPartial = !isUnlocked && matchedCount > 0;
+
+      const stateColor = isUnlocked
+        ? "#34d399"
+        : isPartial
+          ? "#f59e0b"
+          : isSelected
+            ? "#22d3ee"
+            : "#64748b";
+
+      ctx.save();
+      ctx.translate(lock.x, lock.y);
+
+      // Soft ambient state glow
+      const glowR = lock.radius + (isSelected || isNearby ? 28 : 16) + Math.sin(t * 4) * 3;
+      const glow = ctx.createRadialGradient(0, 0, lock.radius * 0.4, 0, 0, glowR);
+      glow.addColorStop(0, isUnlocked ? "rgba(52,211,153,0.34)" : isPartial ? "rgba(245,158,11,0.28)" : isSelected ? "rgba(34,211,238,0.28)" : "rgba(100,116,139,0.14)");
+      glow.addColorStop(1, "transparent");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(0, 0, glowR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Nearby interaction halo
+      if (isNearby && !isUnlocked) {
+        ctx.save();
+        ctx.setLineDash([7, 6]);
+        ctx.strokeStyle = "rgba(251, 191, 36, 0.78)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, lock.radius + 18, t * 0.9, t * 0.9 + Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Drop shadow
+      ctx.fillStyle = "rgba(2, 6, 23, 0.6)";
+      drawHexagon(ctx, 4, 6, lock.radius + 2);
+      ctx.fill();
+
+      // Outer metallic hex frame
+      drawHexagon(ctx, 0, 0, lock.radius);
+      const frameGrad = ctx.createLinearGradient(-lock.radius, -lock.radius, lock.radius, lock.radius);
+      frameGrad.addColorStop(0, "#334155");
+      frameGrad.addColorStop(0.5, "#1e293b");
+      frameGrad.addColorStop(1, "#0f172a");
+      ctx.fillStyle = frameGrad;
+      ctx.fill();
+      ctx.strokeStyle = stateColor;
+      ctx.lineWidth = isSelected || isUnlocked ? 3.2 : 2;
+      ctx.stroke();
+
+      // Partial match progress arc
+      if (matchedCount > 0) {
+        const frac = matchedCount / totalCount;
+        ctx.strokeStyle = isUnlocked ? "#34d399" : "#fbbf24";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(0, 0, lock.radius + 8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
+        ctx.stroke();
+      }
+
+      // Inner optical core
+      drawHexagon(ctx, 0, 0, lock.radius - 10);
+      ctx.fillStyle = isUnlocked ? "rgba(16, 185, 129, 0.2)" : "#081020";
+      ctx.fill();
+      ctx.strokeStyle = lock.color;
+      ctx.globalAlpha = isUnlocked ? 0.9 : 0.45;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      // Element symbol or unlocked checkmark
+      ctx.fillStyle = isUnlocked ? "#6ee7b7" : "#f1f5ff";
+      ctx.font = "800 22px 'Bahnschrift', 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(isUnlocked ? "✓" : lock.symbol, 0, -2);
+
+      // Matched counter inside lower core
+      ctx.fillStyle = stateColor;
+      ctx.font = "700 10px 'Cascadia Code', monospace";
+      ctx.fillText(`${matchedCount}/${totalCount}`, 0, 17);
+
+      // Lock name label above
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "700 12px 'Segoe UI', system-ui, sans-serif";
+      ctx.fillText(lock.name, 0, -lock.radius - 18);
+
+      // Miniature visible target absorption-line bar below the lock
+      const barW = 92;
+      const barH = 14;
+      const barX = -barW / 2;
+      const barY = lock.radius + 16;
+
+      ctx.fillStyle = "rgba(8, 15, 30, 0.9)";
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.32)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(barX, barY, barW, barH, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      lock.targetAngles.forEach((deg) => {
+        const lx = barX + 6 + (deg / 180) * (barW - 12);
+        const matched = lock.matchedAngles.includes(deg);
+        ctx.fillStyle = matched ? "#34d399" : lock.color;
+        ctx.fillRect(lx - 1.5, barY + 2, 3, barH - 4);
+      });
+
+      // State badge below bar
+      ctx.fillStyle = stateColor;
+      ctx.font = "700 9px 'Cascadia Code', monospace";
+      ctx.fillText(
+        isUnlocked ? "UNLOCKED" : isPartial ? "PARTIAL" : isSelected ? "SELECTED" : "LOCKED",
+        0,
+        barY + barH + 12
+      );
+
+      ctx.restore();
+    });
+  }
+
   function render(ctx, state) {
     const w = CONSTANTS.CANVAS_WIDTH;
     const h = CONSTANTS.CANVAS_HEIGHT;
@@ -481,6 +625,7 @@ window.FS = window.FS || {};
     drawTurbineEnvironment(ctx, state);
 
     if (state.screen === CONSTANTS.SCREENS.PLAYING || state.screen === CONSTANTS.SCREENS.VICTORY || state.screen === CONSTANTS.SCREENS.DEFEAT) {
+      drawLocks(ctx, state);
       drawSpectroscope(ctx, state);
       drawPlayer(ctx, state);
     }
