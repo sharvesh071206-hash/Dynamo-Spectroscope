@@ -98,6 +98,85 @@ window.FS = window.FS || {};
     };
   }
 
+  let lastPanelKey = "";
+  let lastHudKey = "";
+
+  function renderHudBar(state) {
+    const unlockedCount = state.locks.filter((l) => l.status === "unlocked").length;
+    return `
+      <div class="hud-row">
+        <div class="hud-brand">
+          <span class="hud-brand-title">Flywheel Spectroscope</span>
+          <span class="level-badge">${state.currentLevel.name}</span>
+        </div>
+        <div class="hud-metrics">
+          <span class="metric-chip"><span class="metric-label">Score</span><span class="metric-val tabular">${state.score}</span></span>
+          <span class="metric-chip"><span class="metric-label">Time</span><span class="metric-val tabular">${Math.max(0, Math.ceil(state.timeRemaining))}s</span></span>
+          <span class="metric-chip"><span class="metric-label">Locks</span><span class="metric-val tabular">${unlockedCount}/${state.locks.length}</span></span>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderLockPanel(state) {
+    const cards = state.locks
+      .map((lock) => {
+        const isSelected = lock.id === state.selectedLockId;
+        const statusClass =
+          lock.status === "unlocked"
+            ? "unlocked"
+            : lock.matchedAngles.length > 0
+              ? "partial"
+              : isSelected
+                ? "selected"
+                : "locked";
+        const targetTicks = lock.targetAngles
+          .map((deg) => {
+            const pct = (deg / 180) * 100;
+            const matched = lock.matchedAngles.includes(deg);
+            return `<span class="spectrum-line" style="left:${pct}%;background:${matched ? "#34d399" : lock.color};box-shadow:0 0 6px ${matched ? "#34d399" : lock.color};"></span>`;
+          })
+          .join("");
+        return `
+          <div class="lock-card ${isSelected ? "selected" : ""} ${lock.status === "unlocked" ? "unlocked" : ""}" data-select-lock="${lock.id}">
+            <div class="lock-card-head">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="lock-symbol" style="background:${lock.color}">${lock.symbol}</span>
+                <div>
+                  <div style="font-weight:700;font-size:13px;">${lock.name}</div>
+                  <div style="font-size:11px;color:var(--text-muted);">${lock.lane || lock.element}</div>
+                </div>
+              </div>
+              <span class="lock-status-pill ${statusClass}">${lock.status}</span>
+            </div>
+            <div class="spectrum-bar" title="Target absorption lines">${targetTicks}</div>
+          </div>
+        `;
+      })
+      .join("");
+
+    return `
+      <div class="panel-heading">
+        <span>Lock Patterns</span>
+        <span class="tabular" style="color:var(--text-muted);font-size:11px;">${Math.round(state.spectroscope.angle)}°</span>
+      </div>
+      ${cards}
+      <div style="margin-top:12px;padding:10px;border-radius:8px;background:rgba(9,17,36,0.58);border:1px solid var(--border-subtle);font-size:12px;color:var(--text-secondary);">
+        <strong style="color:var(--cyan);">Objective:</strong> ${state.currentLevel.objective}
+      </div>
+    `;
+  }
+
+  function renderControlsBar() {
+    return `
+      <span class="hint-group"><span class="keycap">WASD / Arrows</span> Move</span>
+      <span class="hint-group"><span class="keycap">Q / E / Drag</span> Aim Flywheel</span>
+      <span class="hint-group"><span class="keycap">Space</span> Toggle Beam</span>
+      <span class="hint-group"><span class="keycap">Enter / F</span> Confirm Match</span>
+      <span class="hint-group"><span class="keycap">Tab</span> Next Lock</span>
+    `;
+  }
+
   function syncUI(state) {
     const hud = document.getElementById("hud-bar");
     const panel = document.getElementById("lock-panel");
@@ -105,13 +184,22 @@ window.FS = window.FS || {};
     const overlay = document.getElementById("overlay-layer");
 
     if (hud) {
-      hud.textContent = `Flywheel Spectroscope · ${state.currentLevel.name} · Score: ${state.score} · Time: ${Math.ceil(state.timeRemaining)}s`;
+      const hudKey = `${state.currentLevel.id}|${state.score}|${Math.ceil(state.timeRemaining)}|${state.locks.filter((l) => l.status === "unlocked").length}`;
+      if (hudKey !== lastHudKey) {
+        lastHudKey = hudKey;
+        hud.innerHTML = renderHudBar(state);
+      }
     }
     if (panel) {
-      panel.innerHTML = `<div style="font-weight:600;margin-bottom:8px;">Lock Patterns</div><div style="color:#8ea2c8;font-size:13px;">${state.locks.length} lock(s) configured for this level.</div>`;
+      const panelKey = `${state.currentLevel.id}|${state.selectedLockId}|${Math.round(state.spectroscope.angle)}|${state.locks.map((l) => `${l.status}:${l.matchedAngles.length}`).join(",")}`;
+      if (panelKey !== lastPanelKey) {
+        lastPanelKey = panelKey;
+        panel.innerHTML = renderLockPanel(state);
+      }
     }
-    if (controls) {
-      controls.textContent = "WASD / Arrow Keys: Move · Q/E or Drag: Aim Flywheel · Space: Beam · Enter: Confirm Match";
+    if (controls && !controls.dataset.ready) {
+      controls.dataset.ready = "1";
+      controls.innerHTML = renderControlsBar();
     }
 
     if (overlay) {
