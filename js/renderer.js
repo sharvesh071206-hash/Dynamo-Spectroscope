@@ -34,29 +34,48 @@ window.FS = window.FS || {};
       ctx.stroke();
     }
 
-    // Subtle spectral accent horizon strip
-    const specGrad = ctx.createLinearGradient(w * 0.2, 0, w * 0.8, 0);
-    CONSTANTS.SPECTRUM.forEach((band, idx) => {
-      specGrad.addColorStop(idx / (CONSTANTS.SPECTRUM.length - 1), band.color);
-    });
-    ctx.save();
-    ctx.globalAlpha = 0.22;
-    ctx.fillStyle = specGrad;
-    ctx.fillRect(w * 0.18, h / 2 + 44, w * 0.64, 3);
-    ctx.restore();
+    // Animated spectral light bands for the title screen backdrop
+    if (state.screen === CONSTANTS.SCREENS.TITLE || state.screen === CONSTANTS.SCREENS.CONTROLS) {
+      CONSTANTS.SPECTRUM.forEach((band, idx) => {
+        const wave = Math.sin(state.elapsed * 0.9 + idx * 0.85) * 48;
+        const y = h * 0.18 + idx * 78 + wave;
+        ctx.save();
+        ctx.globalAlpha = 0.14;
+        const g = ctx.createLinearGradient(0, y - 22, w, y + 22);
+        g.addColorStop(0, "transparent");
+        g.addColorStop(0.28, band.color);
+        g.addColorStop(0.72, band.color);
+        g.addColorStop(1, "transparent");
+        ctx.fillStyle = g;
+        ctx.translate(w / 2, y);
+        ctx.rotate(-0.08 + idx * 0.015);
+        ctx.fillRect(-w * 0.7, -14, w * 1.4, 28);
+        ctx.restore();
+      });
+    } else {
+      // Subtle spectral accent horizon strip during play
+      const specGrad = ctx.createLinearGradient(w * 0.2, 0, w * 0.8, 0);
+      CONSTANTS.SPECTRUM.forEach((band, idx) => {
+        specGrad.addColorStop(idx / (CONSTANTS.SPECTRUM.length - 1), band.color);
+      });
+      ctx.save();
+      ctx.globalAlpha = 0.2;
+      ctx.fillStyle = specGrad;
+      ctx.fillRect(w * 0.18, h / 2 + 44, w * 0.64, 3);
+      ctx.restore();
 
-    // Center preview label
-    ctx.fillStyle = "#f1f5ff";
-    ctx.font = "700 30px 'Bahnschrift', 'Segoe UI', system-ui, sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText("FLYWHEEL SPECTROSCOPE", w / 2, h / 2 - 12);
-    ctx.fillStyle = "#8ea2c8";
-    ctx.font = "15px 'Segoe UI', system-ui, sans-serif";
-    ctx.fillText(
-      `Visual system active — ${state.currentLevel.name} (${state.locks.length} lock${state.locks.length > 1 ? "s" : ""})`,
-      w / 2,
-      h / 2 + 20
-    );
+      ctx.fillStyle = "#f1f5ff";
+      ctx.font = "700 30px 'Bahnschrift', 'Segoe UI', system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("FLYWHEEL SPECTROSCOPE", w / 2, h / 2 - 12);
+      ctx.fillStyle = "#8ea2c8";
+      ctx.font = "15px 'Segoe UI', system-ui, sans-serif";
+      ctx.fillText(
+        `${state.currentLevel.name} — ${state.currentLevel.objective}`,
+        w / 2,
+        h / 2 + 20
+      );
+    }
   }
 
   window.FS.Renderer = { render };
