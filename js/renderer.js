@@ -959,6 +959,43 @@ window.FS = window.FS || {};
     ctx.restore();
   }
 
+  function drawEffects(ctx, state) {
+    const fb = state.feedback;
+    if (!fb) return;
+
+    // Expanding light pulses & floating score popups
+    fb.pulses.forEach((pl) => {
+      const a = Math.max(0, pl.life / pl.maxLife);
+      ctx.save();
+      ctx.globalAlpha = a * 0.85;
+      ctx.strokeStyle = pl.color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(pl.x, pl.y, pl.r, 0, Math.PI * 2);
+      ctx.stroke();
+
+      if (pl.text) {
+        ctx.fillStyle = pl.color;
+        ctx.font = "800 15px 'Bahnschrift', 'Segoe UI', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(pl.text, pl.x, pl.y - 36 - (1 - a) * 28);
+      }
+      ctx.restore();
+    });
+
+    // Small crisp particles
+    fb.particles.forEach((pt) => {
+      const a = Math.max(0, pt.life / pt.maxLife);
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+  }
+
   function render(ctx, state) {
     const w = CONSTANTS.CANVAS_WIDTH;
     const h = CONSTANTS.CANVAS_HEIGHT;
@@ -971,6 +1008,7 @@ window.FS = window.FS || {};
       drawLocks(ctx, state);
       drawSpectroscope(ctx, state);
       drawPlayer(ctx, state);
+      drawEffects(ctx, state);
       drawSpotlightOverlay(ctx, state);
       drawTutorialCallout(ctx, state);
       drawFeedbackBanner(ctx, state);

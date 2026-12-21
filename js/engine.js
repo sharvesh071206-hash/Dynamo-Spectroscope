@@ -173,6 +173,57 @@ window.FS = window.FS || {};
     s.angle += diff * Math.min(1, dt * 10);
   }
 
+  function spawnParticles(state, x, y, color, count) {
+    const arr = state.feedback.particles;
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 45 + Math.random() * 125;
+      arr.push({
+        x,
+        y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd,
+        r: 2 + Math.random() * 2.5,
+        color,
+        life: 0.45 + Math.random() * 0.35,
+        maxLife: 0.8
+      });
+    }
+  }
+
+  function spawnPulse(state, x, y, color, maxR, text) {
+    state.feedback.pulses.push({
+      x,
+      y,
+      color,
+      r: 16,
+      maxR: maxR || 90,
+      life: 0.65,
+      maxLife: 0.65,
+      text: text || ""
+    });
+  }
+
+  function updateEffects(state, dt) {
+    const fb = state.feedback;
+    for (let i = fb.particles.length - 1; i >= 0; i--) {
+      const pt = fb.particles[i];
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.vx *= 0.94;
+      pt.vy *= 0.94;
+      pt.life -= dt;
+      if (pt.life <= 0) fb.particles.splice(i, 1);
+    }
+    for (let i = fb.pulses.length - 1; i >= 0; i--) {
+      const pl = fb.pulses[i];
+      pl.life -= dt;
+      const p = 1 - Math.max(0, pl.life / pl.maxLife);
+      pl.r = 16 + (pl.maxR - 16) * (1 - Math.pow(1 - p, 2));
+      if (pl.life <= 0) fb.pulses.splice(i, 1);
+    }
+  }
+
   function setBanner(state, message, tone, duration) {
     state.feedback.banner = message;
     state.feedback.tone = tone || "info";
@@ -235,6 +286,8 @@ window.FS = window.FS || {};
       if (lock.matchedAngles.length >= lock.targetAngles.length) {
         lock.status = "unlocked";
         state.score += 350;
+        spawnParticles(state, lock.x, lock.y, "#34d399", 24);
+        spawnPulse(state, lock.x, lock.y, "#34d399", 125, `+${lineScore + 350}`);
         setBanner(state, `${lock.name} UNLOCKED! +${lineScore + 350} pts`, "success", 2.6);
         const nextLock = state.locks.find((l) => l.status !== "unlocked");
         if (nextLock) {
@@ -242,10 +295,13 @@ window.FS = window.FS || {};
         }
       } else {
         lock.status = "partial";
+        spawnParticles(state, lock.x, lock.y, "#22d3ee", 12);
+        spawnPulse(state, lock.x, lock.y, "#22d3ee", 86, `+${lineScore}`);
         setBanner(state, `Line ${closest.deg}° locked! (${lock.matchedAngles.length}/${lock.targetAngles.length}) +${lineScore} pts`, "success", 2.0);
       }
     } else {
       state.combo = 0;
+      spawnPulse(state, lock.x, lock.y, "#fb7185", 72, "MISS");
       const hint = closest.deg > norm ? "Rotate higher (E)" : "Rotate lower (Q)";
       setBanner(state, `Misaligned by ${Math.round(closest.diff)}°. ${hint}.`, "error", 2.0);
     }
@@ -309,6 +365,7 @@ window.FS = window.FS || {};
     bs.cooldown -= dt;
     if (bs.cooldown <= 0) {
       bs.warningTimer = 1.8;
+      spawnPulse(state, state.spectroscope.x, state.spectroscope.y, "#fbbf24", 115, "SPIKE!");
       setBanner(state, "⚠ Torque spike incoming...", "warn", 1.7);
     }
   }
@@ -316,6 +373,7 @@ window.FS = window.FS || {};
   function update(state, dt) {
     state.elapsed += dt;
     state.spectroscope.spinPhase += dt;
+    updateEffects(state, dt);
 
     if (state.feedback.timer > 0) {
       state.feedback.timer = Math.max(0, state.feedback.timer - dt);
