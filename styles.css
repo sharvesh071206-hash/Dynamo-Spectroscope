@@ -679,3 +679,57 @@ body {
     justify-content: flex-start;
   }
 }
+
+/* Phrase 21: Final small-screen readability & button state polish */
+.lock-card:focus-visible,
+.level-card:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+.lock-card:hover {
+  border-color: rgba(56, 189, 248, 0.5);
+}
+
+.overlay-center {
+  overflow-y: auto;
+}
+
+@media (max-width: 560px) {
+  .app-shell {
+    padding: var(--space-2);
+    gap: var(--space-2);
+  }
+
+  .hud-bar,
+  .controls-bar,
+  .lock-panel {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .hud-brand-title {
+    font-size: 14px;
+  }
+
+  .hud-metrics {
+    gap: 6px;
+  }
+
+  .metric-chip {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+
+  .title-card,
+  .modal-card {
+    padding: var(--space-4);
+  }
+
+  .title-heading {
+    font-size: 28px;
+  }
+
+  .hint-group {
+    font-size: 11px;
+  }
+}
