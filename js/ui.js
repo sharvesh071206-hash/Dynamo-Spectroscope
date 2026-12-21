@@ -133,6 +133,7 @@ window.FS = window.FS || {};
             <span class="metric-val tabular" style="color:var(--green)">${unlockedCount}/${totalLocks}</span>
             <span class="hud-progress"><span style="width:${lockPct}%;background:#34d399"></span></span>
           </span>
+          ${state.screen === CONSTANTS.SCREENS.PLAYING && state.currentLevel.hasTutorial ? `<button type="button" class="btn btn-ghost hud-mini-btn" data-action="${state.tutorial.active && !state.tutorial.dismissed ? "dismiss-tutorial" : "repeat-tutorial"}">${state.tutorial.active && !state.tutorial.dismissed ? "Skip Guide" : "Guide"}</button>` : ""}
           ${state.screen === CONSTANTS.SCREENS.PLAYING ? `<button type="button" class="btn btn-ghost hud-mini-btn" data-action="go-title">Menu</button>` : ""}
         </div>
       </div>
@@ -226,7 +227,7 @@ window.FS = window.FS || {};
     const overlay = document.getElementById("overlay-layer");
 
     if (hud) {
-      const hudKey = `${state.screen}|${state.currentLevel.id}|${state.score}|${Math.ceil(state.timeRemaining)}|${state.locks.filter((l) => l.status === "unlocked").length}`;
+      const hudKey = `${state.screen}|${state.currentLevel.id}|${state.score}|${Math.ceil(state.timeRemaining)}|${state.locks.filter((l) => l.status === "unlocked").length}|${state.tutorial.active}:${state.tutorial.dismissed}`;
       if (hudKey !== lastHudKey) {
         lastHudKey = hudKey;
         hud.innerHTML = renderHudBar(state);
@@ -234,6 +235,11 @@ window.FS = window.FS || {};
           if (e.target.closest("[data-action='go-title']")) {
             state.screen = CONSTANTS.SCREENS.TITLE;
             lastOverlayKey = "";
+          } else if (e.target.closest("[data-action='dismiss-tutorial']")) {
+            state.tutorial.dismissed = true;
+            state.tutorial.active = false;
+          } else if (e.target.closest("[data-action='repeat-tutorial']")) {
+            window.FS.Engine.resetTutorial(state);
           }
         };
       }

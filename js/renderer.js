@@ -792,6 +792,58 @@ window.FS = window.FS || {};
     ctx.restore();
   }
 
+  function drawTutorialCallout(ctx, state) {
+    const tut = state.tutorial;
+    if (
+      state.screen !== CONSTANTS.SCREENS.PLAYING ||
+      !state.currentLevel.hasTutorial ||
+      !tut.active ||
+      tut.dismissed
+    ) {
+      return;
+    }
+
+    const lock = state.locks[0];
+    const steps = [
+      { x: state.player.x, y: state.player.y - 68, title: "STEP 1/5 · MOVE", text: "Use WASD / Arrows or click floor" },
+      { x: lock.x, y: lock.y - 102, title: "STEP 2/5 · SELECT LOCK", text: "Click the lock or press Tab" },
+      { x: state.spectroscope.x, y: state.spectroscope.y - 110, title: "STEP 3/5 · BEAM ON", text: "Press Space to show light bands" },
+      { x: state.spectroscope.x, y: state.spectroscope.y - 110, title: "STEP 4/5 · AIM WHEEL", text: "Hold Q/E or drag the flywheel" },
+      { x: lock.x, y: lock.y - 102, title: "STEP 5/5 · MATCH", text: "Align needle & press Enter" }
+    ];
+    const cur = steps[Math.min(tut.step, steps.length - 1)];
+    const bob = Math.sin(state.elapsed * 4.2) * 3;
+    const x = Math.max(150, Math.min(CONSTANTS.CANVAS_WIDTH - 150, cur.x));
+    const y = Math.max(115, cur.y + bob);
+
+    ctx.save();
+    ctx.fillStyle = "rgba(8, 16, 34, 0.94)";
+    ctx.strokeStyle = "#fbbf24";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.roundRect(x - 118, y - 28, 236, 52, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    // Small downward pointer triangle
+    ctx.beginPath();
+    ctx.moveTo(x - 7, y + 24);
+    ctx.lineTo(x + 7, y + 24);
+    ctx.lineTo(x, y + 33);
+    ctx.closePath();
+    ctx.fillStyle = "#fbbf24";
+    ctx.fill();
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#fbbf24";
+    ctx.font = "700 10px 'Cascadia Code', monospace";
+    ctx.fillText(cur.title, x, y - 10);
+    ctx.fillStyle = "#f1f5ff";
+    ctx.font = "600 12px 'Segoe UI', system-ui, sans-serif";
+    ctx.fillText(cur.text, x, y + 10);
+    ctx.restore();
+  }
+
   function render(ctx, state) {
     const w = CONSTANTS.CANVAS_WIDTH;
     const h = CONSTANTS.CANVAS_HEIGHT;
@@ -804,6 +856,7 @@ window.FS = window.FS || {};
       drawLocks(ctx, state);
       drawSpectroscope(ctx, state);
       drawPlayer(ctx, state);
+      drawTutorialCallout(ctx, state);
       drawFeedbackBanner(ctx, state);
     }
 

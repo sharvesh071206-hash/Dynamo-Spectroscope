@@ -137,6 +137,7 @@ window.FS = window.FS || {};
     const exists = state.locks.some((l) => l.id === lockId);
     if (!exists) return;
     state.selectedLockId = lockId;
+    state.tutorial.lockInteracted = true;
     state.locks.forEach((l) => {
       if (l.status !== "unlocked" && l.matchedAngles.length === 0) {
         l.status = l.id === lockId ? "selected" : "locked";
@@ -250,6 +251,33 @@ window.FS = window.FS || {};
     }
   }
 
+  function updateTutorial(state) {
+    const tut = state.tutorial;
+    if (!state.currentLevel.hasTutorial || !tut.active || tut.dismissed) return;
+
+    if (tut.step === 0 && state.player.moving) {
+      tut.step = 1;
+    } else if (tut.step === 1 && tut.lockInteracted) {
+      tut.step = 2;
+    } else if (tut.step === 2 && state.spectroscope.beamActive) {
+      tut.step = 3;
+      tut.aimStartAngle = state.spectroscope.angle;
+    } else if (tut.step === 3 && Math.abs(state.spectroscope.angle - (tut.aimStartAngle || 0)) >= 10) {
+      tut.step = 4;
+    } else if (tut.step === 4 && state.locks.some((l) => l.matchedAngles.length > 0)) {
+      tut.active = false;
+      setBanner(state, "Tutorial complete! Match the remaining lines to unlock.", "success", 2.8);
+    }
+  }
+
+  function resetTutorial(state) {
+    state.tutorial.active = true;
+    state.tutorial.dismissed = false;
+    state.tutorial.step = 0;
+    state.tutorial.lockInteracted = false;
+    state.tutorial.aimStartAngle = state.spectroscope.angle;
+  }
+
   function update(state, dt) {
     state.elapsed += dt;
     state.spectroscope.spinPhase += dt;
@@ -262,6 +290,7 @@ window.FS = window.FS || {};
       state.timeRemaining = Math.max(0, state.timeRemaining - dt);
       updatePlayer(state, dt);
       updateSpectroscope(state, dt);
+      updateTutorial(state);
     }
   }
 
@@ -278,6 +307,7 @@ window.FS = window.FS || {};
     wrapAngle180,
     confirmMatch,
     getAlignmentPreview,
-    setBanner
+    setBanner,
+    resetTutorial
   };
 })();
