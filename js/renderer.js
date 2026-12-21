@@ -869,6 +869,79 @@ window.FS = window.FS || {};
     ctx.restore();
   }
 
+  let lightMaskCanvas = null;
+  let lightMaskCtx = null;
+
+  function drawSpotlightOverlay(ctx, state) {
+    if (!state.currentLevel.hasSpotlight) return;
+
+    const w = CONSTANTS.CANVAS_WIDTH;
+    const h = CONSTANTS.CANVAS_HEIGHT;
+    if (!lightMaskCanvas) {
+      lightMaskCanvas = document.createElement("canvas");
+      lightMaskCanvas.width = w;
+      lightMaskCanvas.height = h;
+      lightMaskCtx = lightMaskCanvas.getContext("2d");
+    }
+
+    const m = lightMaskCtx;
+    const s = state.spectroscope;
+    const angle = state.spotlight.angle;
+    const coneHalf = 0.42;
+    const coneLen = 760;
+
+    m.clearRect(0, 0, w, h);
+    // Keep the rest of the pit dim but still comfortably readable
+    m.fillStyle = "rgba(4, 9, 20, 0.56)";
+    m.fillRect(0, 0, w, h);
+
+    m.save();
+    m.globalCompositeOperation = "destination-out";
+
+    // Rotating spotlight cone from the central spectroscope mast
+    const coneGrad = m.createRadialGradient(s.x, s.y, 24, s.x, s.y, coneLen);
+    coneGrad.addColorStop(0, "rgba(0,0,0,1)");
+    coneGrad.addColorStop(0.75, "rgba(0,0,0,0.94)");
+    coneGrad.addColorStop(1, "rgba(0,0,0,0)");
+    m.fillStyle = coneGrad;
+    m.beginPath();
+    m.moveTo(s.x, s.y);
+    m.arc(s.x, s.y, coneLen, angle - coneHalf, angle + coneHalf);
+    m.closePath();
+    m.fill();
+
+    // Soft local readability pools around player, spectroscope, and both locks
+    const pools = [
+      { x: state.player.x, y: state.player.y, r: 95, a: 0.72 },
+      { x: s.x, y: s.y, r: 120, a: 0.85 },
+      ...state.locks.map((l) => ({ x: l.x, y: l.y, r: 112, a: 0.78 }))
+    ];
+    pools.forEach((p) => {
+      const g = m.createRadialGradient(p.x, p.y, 12, p.x, p.y, p.r);
+      g.addColorStop(0, `rgba(0,0,0,${p.a})`);
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      m.fillStyle = g;
+      m.beginPath();
+      m.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      m.fill();
+    });
+    m.restore();
+
+    ctx.drawImage(lightMaskCanvas, 0, 0);
+
+    // Subtle glowing cone edge rays
+    ctx.save();
+    ctx.strokeStyle = "rgba(186, 230, 253, 0.22)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(s.x, s.y);
+    ctx.lineTo(s.x + Math.cos(angle - coneHalf) * 640, s.y + Math.sin(angle - coneHalf) * 640);
+    ctx.moveTo(s.x, s.y);
+    ctx.lineTo(s.x + Math.cos(angle + coneHalf) * 640, s.y + Math.sin(angle + coneHalf) * 640);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function render(ctx, state) {
     const w = CONSTANTS.CANVAS_WIDTH;
     const h = CONSTANTS.CANVAS_HEIGHT;
@@ -881,6 +954,7 @@ window.FS = window.FS || {};
       drawLocks(ctx, state);
       drawSpectroscope(ctx, state);
       drawPlayer(ctx, state);
+      drawSpotlightOverlay(ctx, state);
       drawTutorialCallout(ctx, state);
       drawFeedbackBanner(ctx, state);
     }

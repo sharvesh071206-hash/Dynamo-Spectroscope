@@ -278,6 +278,11 @@ window.FS = window.FS || {};
     state.tutorial.aimStartAngle = state.spectroscope.angle;
   }
 
+  function updateSpotlight(state, dt) {
+    if (!state.currentLevel.hasSpotlight) return;
+    state.spotlight.angle += state.spotlight.speed * dt;
+  }
+
   function update(state, dt) {
     state.elapsed += dt;
     state.spectroscope.spinPhase += dt;
@@ -290,6 +295,7 @@ window.FS = window.FS || {};
       state.timeRemaining = Math.max(0, state.timeRemaining - dt);
       updatePlayer(state, dt);
       updateSpectroscope(state, dt);
+      updateSpotlight(state, dt);
       updateTutorial(state);
     }
   }
