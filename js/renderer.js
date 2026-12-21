@@ -309,6 +309,170 @@ window.FS = window.FS || {};
     ctx.restore();
   }
 
+  function drawSpectroscope(ctx, state) {
+    const s = state.spectroscope;
+    const t = state.elapsed;
+    const r = s.radius;
+    const backspinWarn = state.backspin.warningTimer > 0;
+    const backspinActive = state.backspin.activeTimer > 0;
+
+    ctx.save();
+    ctx.translate(s.x, s.y);
+
+    // Subtle powered-on aura on floor
+    const auraRadius = r + 32 + Math.sin(t * 3.5) * 4;
+    const auraGrad = ctx.createRadialGradient(0, 0, r * 0.4, 0, 0, auraRadius);
+    if (backspinActive) {
+      auraGrad.addColorStop(0, "rgba(251, 113, 133, 0.34)");
+    } else if (backspinWarn) {
+      auraGrad.addColorStop(0, "rgba(245, 158, 11, 0.32)");
+    } else {
+      auraGrad.addColorStop(0, s.beamActive ? "rgba(34, 211, 238, 0.32)" : "rgba(20, 184, 166, 0.18)");
+    }
+    auraGrad.addColorStop(1, "transparent");
+    ctx.fillStyle = auraGrad;
+    ctx.beginPath();
+    ctx.arc(0, 0, auraRadius, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Heavy graphite base mount
+    ctx.fillStyle = "rgba(2, 6, 23, 0.65)";
+    ctx.beginPath();
+    ctx.arc(4, 6, r + 14, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#162238";
+    ctx.strokeStyle = backspinActive ? "#fb7185" : backspinWarn ? "#fbbf24" : "rgba(56, 189, 248, 0.42)";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, r + 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Four copper/amber electromagnetic coil housings
+    for (let i = 0; i < 4; i++) {
+      ctx.save();
+      ctx.rotate(i * (Math.PI / 2) + Math.PI / 4);
+      ctx.fillStyle = "#1e293b";
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(r - 4, -13, 24, 26, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      // Wound copper coil stripes
+      ctx.fillStyle = i % 2 === 0 ? "#f59e0b" : "#d97706";
+      for (let c = 0; c < 3; c++) {
+        ctx.fillRect(r + 1 + c * 6, -10, 4, 20);
+      }
+
+      // Small live coil status LED
+      const ledOn = Math.sin(t * 5 + i * 1.4) > -0.2;
+      ctx.fillStyle = backspinActive ? "#fb7185" : ledOn ? "#22d3ee" : "#0e7490";
+      ctx.beginPath();
+      ctx.arc(r + 14, 0, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Outer calibrated degree scale ring
+    ctx.save();
+    for (let deg = 0; deg < 360; deg += 15) {
+      const rad = (deg * Math.PI) / 180;
+      const major = deg % 45 === 0;
+      const inner = r - (major ? 6 : 2);
+      ctx.strokeStyle = major ? "rgba(226, 232, 240, 0.5)" : "rgba(148, 163, 184, 0.25)";
+      ctx.lineWidth = major ? 2 : 1;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(rad) * inner, Math.sin(rad) * inner);
+      ctx.lineTo(Math.cos(rad) * (r + 5), Math.sin(rad) * (r + 5));
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Rotating flywheel disc & spokes (driven by user angle + gentle idle micro-hum)
+    const wheelRad = (s.angle * Math.PI) / 180;
+    ctx.save();
+    ctx.rotate(wheelRad);
+
+    // Metallic flywheel rim
+    const rimGrad = ctx.createRadialGradient(0, 0, r * 0.55, 0, 0, r - 3);
+    rimGrad.addColorStop(0, "#1e293b");
+    rimGrad.addColorStop(0.7, "#334155");
+    rimGrad.addColorStop(1, "#64748b");
+    ctx.fillStyle = rimGrad;
+    ctx.beginPath();
+    ctx.arc(0, 0, r - 3, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Inner dark pit cutout
+    ctx.fillStyle = "#0b1426";
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.68, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Flywheel spokes
+    ctx.strokeStyle = "#475569";
+    ctx.lineWidth = 7;
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a) * (r * 0.72), Math.sin(a) * (r * 0.72));
+      ctx.stroke();
+    }
+
+    // Highlighted cyan/amber direction indicator arm
+    ctx.strokeStyle = s.beamActive ? "#22d3ee" : "#fbbf24";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(14, 0);
+    ctx.lineTo(r + 10, 0);
+    ctx.stroke();
+
+    ctx.fillStyle = s.beamActive ? "#67e8f9" : "#fbbf24";
+    ctx.beginPath();
+    ctx.moveTo(r + 19, 0);
+    ctx.lineTo(r + 6, -7);
+    ctx.lineTo(r + 6, 7);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
+
+    // Central optical light source core
+    const corePulse = 14 + Math.sin(t * 6) * 1.8;
+    const coreGrad = ctx.createRadialGradient(0, 0, 2, 0, 0, corePulse + 6);
+    coreGrad.addColorStop(0, "#ffffff");
+    coreGrad.addColorStop(0.45, s.beamActive ? "#22d3ee" : "#38bdf8");
+    coreGrad.addColorStop(1, "rgba(14, 165, 233, 0)");
+    ctx.fillStyle = coreGrad;
+    ctx.beginPath();
+    ctx.arc(0, 0, corePulse + 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#e0f2fe";
+    ctx.beginPath();
+    ctx.arc(0, 0, 9, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Angle readout badge below machine
+    ctx.fillStyle = "rgba(9, 17, 36, 0.85)";
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.42)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(-28, r + 19, 56, 20, 10);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#67e8f9";
+    ctx.font = "700 11px 'Cascadia Code', monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(`${Math.round(((s.angle % 180) + 180) % 180)}°`, 0, r + 33);
+
+    ctx.restore();
+  }
+
   function render(ctx, state) {
     const w = CONSTANTS.CANVAS_WIDTH;
     const h = CONSTANTS.CANVAS_HEIGHT;
@@ -317,6 +481,7 @@ window.FS = window.FS || {};
     drawTurbineEnvironment(ctx, state);
 
     if (state.screen === CONSTANTS.SCREENS.PLAYING || state.screen === CONSTANTS.SCREENS.VICTORY || state.screen === CONSTANTS.SCREENS.DEFEAT) {
+      drawSpectroscope(ctx, state);
       drawPlayer(ctx, state);
     }
 
