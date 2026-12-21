@@ -218,12 +218,107 @@ window.FS = window.FS || {};
     ctx.restore();
   }
 
+  function drawPlayer(ctx, state) {
+    const p = state.player;
+    const t = state.elapsed;
+    const speedMag = Math.hypot(p.vx || 0, p.vy || 0);
+    const isMoving = p.moving || speedMag > 8;
+
+    const bob = isMoving ? Math.sin(t * 15) * 3 : Math.sin(t * 3.2) * 1.6;
+    const stride = isMoving ? Math.sin(t * 15) * 6 : 0;
+
+    ctx.save();
+    ctx.translate(p.x, p.y);
+
+    // Clear pulsing floor beacon ring so player position always reads instantly
+    const ringRadius = p.radius + 9 + Math.sin(t * 4) * 2;
+    ctx.strokeStyle = isMoving ? "rgba(34, 211, 238, 0.72)" : "rgba(20, 184, 166, 0.5)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 2, ringRadius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Soft contact shadow
+    ctx.fillStyle = "rgba(2, 6, 23, 0.58)";
+    ctx.beginPath();
+    ctx.ellipse(0, 10, p.radius * 0.9, p.radius * 0.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Facing direction chevron around the ring
+    ctx.save();
+    ctx.rotate(p.facing || 0);
+    ctx.fillStyle = "#fbbf24";
+    ctx.beginPath();
+    ctx.moveTo(ringRadius + 7, 0);
+    ctx.lineTo(ringRadius + 1, -5);
+    ctx.lineTo(ringRadius + 1, 5);
+    ctx.closePath();
+    ctx.fill();
+
+    // Animated athletic stride boots
+    ctx.fillStyle = "#0ea5e9";
+    ctx.beginPath();
+    ctx.roundRect(-8 + stride * 0.6, -12, 10, 6, 3);
+    ctx.roundRect(-8 - stride * 0.6, 6, 10, 6, 3);
+    ctx.fill();
+
+    // Character body (bright tech-suit torso)
+    ctx.translate(0, bob * 0.45);
+    ctx.fillStyle = "#f1f5ff";
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-12, -13, 24, 26, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    // Amber sports-science shoulder stripes
+    ctx.fillStyle = "#f59e0b";
+    ctx.fillRect(-5, -12, 4, 24);
+
+    // Compact optical backpack on rear
+    ctx.fillStyle = "#1e293b";
+    ctx.beginPath();
+    ctx.roundRect(-17, -8, 8, 16, 3);
+    ctx.fill();
+    ctx.fillStyle = isMoving ? "#22d3ee" : "#14b8a6";
+    ctx.fillRect(-15, -5, 3, 10);
+
+    // Helmet & bright cyan visor
+    ctx.fillStyle = "#e2e8f0";
+    ctx.beginPath();
+    ctx.arc(3, 0, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = "#22d3ee";
+    ctx.beginPath();
+    ctx.arc(8, 0, 5.5, -Math.PI * 0.42, Math.PI * 0.42);
+    ctx.closePath();
+    ctx.fill();
+
+    // Small visor specular glint
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(9.5, -2.5, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+    ctx.restore();
+  }
+
   function render(ctx, state) {
     const w = CONSTANTS.CANVAS_WIDTH;
     const h = CONSTANTS.CANVAS_HEIGHT;
 
     ctx.clearRect(0, 0, w, h);
     drawTurbineEnvironment(ctx, state);
+
+    if (state.screen === CONSTANTS.SCREENS.PLAYING || state.screen === CONSTANTS.SCREENS.VICTORY || state.screen === CONSTANTS.SCREENS.DEFEAT) {
+      drawPlayer(ctx, state);
+    }
 
     // Animated spectral light bands for the title screen backdrop
     if (state.screen === CONSTANTS.SCREENS.TITLE || state.screen === CONSTANTS.SCREENS.CONTROLS) {
