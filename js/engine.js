@@ -151,12 +151,34 @@ window.FS = window.FS || {};
     selectLock(state, next.id);
   }
 
+  function wrapAngle180(deg) {
+    return ((deg % 180) + 180) % 180;
+  }
+
+  function updateSpectroscope(state, dt) {
+    const s = state.spectroscope;
+    const keys = state.input.keys;
+    const speedDeg = 76;
+
+    if (keys["KeyQ"] || keys["BracketLeft"]) {
+      s.targetAngle -= speedDeg * dt;
+    }
+    if (keys["KeyE"] || keys["BracketRight"]) {
+      s.targetAngle += speedDeg * dt;
+    }
+
+    // Smooth turning animation toward targetAngle
+    const diff = s.targetAngle - s.angle;
+    s.angle += diff * Math.min(1, dt * 10);
+  }
+
   function update(state, dt) {
     state.elapsed += dt;
     state.spectroscope.spinPhase += dt;
 
     if (state.screen === CONSTANTS.SCREENS.PLAYING) {
       updatePlayer(state, dt);
+      updateSpectroscope(state, dt);
     }
   }
 
@@ -169,6 +191,7 @@ window.FS = window.FS || {};
     update,
     startLevel,
     selectLock,
-    cycleLock
+    cycleLock,
+    wrapAngle180
   };
 })();

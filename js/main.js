@@ -31,10 +31,18 @@ window.FS = window.FS || {};
       state.input.keys[e.code] = false;
     });
 
+    let draggingWheel = false;
+
     canvas.addEventListener("mousemove", (e) => {
       const pos = toCanvasCoords(canvas, e.clientX, e.clientY);
       state.input.mouseX = pos.x;
       state.input.mouseY = pos.y;
+
+      if (draggingWheel && state.screen === CONSTANTS.SCREENS.PLAYING) {
+        const s = state.spectroscope;
+        const deg = (Math.atan2(pos.y - s.y, pos.x - s.x) * 180) / Math.PI;
+        s.targetAngle = deg;
+      }
     });
 
     canvas.addEventListener("mousedown", (e) => {
@@ -43,6 +51,15 @@ window.FS = window.FS || {};
       state.input.mouseDown = true;
       state.input.mouseX = pos.x;
       state.input.mouseY = pos.y;
+
+      // Drag on or near the spectroscope flywheel to aim
+      const s = state.spectroscope;
+      if (Math.hypot(pos.x - s.x, pos.y - s.y) <= s.radius + 34) {
+        draggingWheel = true;
+        const deg = (Math.atan2(pos.y - s.y, pos.x - s.x) * 180) / Math.PI;
+        s.targetAngle = deg;
+        return;
+      }
 
       // Click on a lock to select it
       const clickedLock = state.locks.find(
@@ -59,7 +76,18 @@ window.FS = window.FS || {};
 
     window.addEventListener("mouseup", () => {
       state.input.mouseDown = false;
+      draggingWheel = false;
     });
+
+    canvas.addEventListener(
+      "wheel",
+      (e) => {
+        if (state.screen !== CONSTANTS.SCREENS.PLAYING) return;
+        e.preventDefault();
+        state.spectroscope.targetAngle += e.deltaY > 0 ? 4 : -4;
+      },
+      { passive: false }
+    );
 
     // Click lock cards inside right side panel
     const panel = document.getElementById("lock-panel");

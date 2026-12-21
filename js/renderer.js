@@ -457,6 +457,19 @@ window.FS = window.FS || {};
     ctx.arc(0, 0, 9, 0, Math.PI * 2);
     ctx.fill();
 
+    // Subtle dashed aiming direction sightline
+    ctx.save();
+    ctx.rotate(wheelRad);
+    ctx.setLineDash([6, 8]);
+    ctx.strokeStyle = s.beamActive ? "rgba(34, 211, 238, 0.55)" : "rgba(251, 191, 36, 0.36)";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(r + 22, 0);
+    ctx.lineTo(r + 125, 0);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
     // Angle readout badge below machine
     ctx.fillStyle = "rgba(9, 17, 36, 0.85)";
     ctx.strokeStyle = "rgba(56, 189, 248, 0.42)";
@@ -469,6 +482,22 @@ window.FS = window.FS || {};
     ctx.font = "700 11px 'Cascadia Code', monospace";
     ctx.textAlign = "center";
     ctx.fillText(`${Math.round(((s.angle % 180) + 180) % 180)}°`, 0, r + 33);
+
+    // Floating control hint when player is near the spectroscope
+    if (state.nearSpectroscope && state.screen === CONSTANTS.SCREENS.PLAYING) {
+      const hintY = -r - 40 + Math.sin(t * 4) * 2;
+      ctx.fillStyle = "rgba(9, 17, 36, 0.9)";
+      ctx.strokeStyle = "rgba(34, 211, 238, 0.65)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(-102, hintY - 12, 204, 24, 12);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#e0f2fe";
+      ctx.font = "600 11px 'Segoe UI', system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Q/E or Drag · Aim  |  Space · Beam", 0, hintY + 4);
+    }
 
     ctx.restore();
   }
