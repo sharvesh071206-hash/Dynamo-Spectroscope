@@ -1,0 +1,76 @@
+/* Flywheel Spectroscope - Level definitions */
+window.FS = window.FS || {};
+
+window.FS.LEVELS = [
+  {
+    id: 1,
+    name: "Level 1: Turbine Bay",
+    subtitle: "Starter Calibration",
+    objective: "Match the lock's light lines.",
+    timeLimit: 120,
+    hasTutorial: true,
+    hasSpotlight: false,
+    hasBackspin: false,
+    playerStart: { x: 240, y: 520 },
+    spectroscope: { x: 640, y: 400 },
+    obstacles: [
+      { id: "pipe-nw", x: 90, y: 120, w: 170, h: 48, kind: "pipe" },
+      { id: "pipe-ne", x: 1020, y: 120, w: 170, h: 48, kind: "pipe" }
+    ],
+    locks: [
+      {
+        id: "lock-h1",
+        name: "Hydrogen Seal",
+        symbol: "H",
+        element: "Hydrogen",
+        x: 980,
+        y: 360,
+        radius: 42,
+        targetAngles: [35, 95, 145],
+        color: "#22d3ee"
+      }
+    ]
+  },
+  {
+    id: 2,
+    name: "Level 2: Dual Lanes",
+    subtitle: "Spotlight & Backspin",
+    objective: "Match both elemental locks before time runs out.",
+    timeLimit: 95,
+    hasTutorial: false,
+    hasSpotlight: true,
+    hasBackspin: true,
+    playerStart: { x: 210, y: 360 },
+    spectroscope: { x: 590, y: 360 },
+    obstacles: [
+      { id: "lane-divider-top", x: 760, y: 120, w: 32, h: 170, kind: "pillar" },
+      { id: "lane-divider-bottom", x: 760, y: 430, w: 32, h: 170, kind: "pillar" }
+    ],
+    locks: [
+      {
+        id: "lock-na1",
+        name: "Sodium Gate",
+        symbol: "Na",
+        element: "Sodium",
+        lane: "North Lane",
+        x: 1040,
+        y: 220,
+        radius: 42,
+        targetAngles: [24, 88, 152],
+        color: "#f59e0b"
+      },
+      {
+        id: "lock-hg1",
+        name: "Mercury Gate",
+        symbol: "Hg",
+        element: "Mercury",
+        lane: "South Lane",
+        x: 1040,
+        y: 500,
+        radius: 42,
+        targetAngles: [48, 112, 166],
+        color: "#38bdf8"
+      }
+    ]
+  }
+];

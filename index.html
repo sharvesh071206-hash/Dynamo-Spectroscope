@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flywheel Spectroscope</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top compact status panel -->
+    <header id="hud-bar" class="hud-bar" aria-label="Game status"></header>
+
+    <!-- Main single-screen workspace -->
+    <main class="game-layout">
+      <section class="canvas-stage" aria-label="Turbine pit play area">
+        <canvas id="game-canvas" width="1280" height="720"></canvas>
+        <div id="overlay-layer" class="overlay-layer"></div>
+      </section>
+
+      <!-- Right lock-pattern panel -->
+      <aside id="lock-panel" class="lock-panel" aria-label="Elemental lock patterns"></aside>
+    </main>
+
+    <!-- Bottom control hints -->
+    <footer id="controls-bar" class="controls-bar" aria-label="Control hints"></footer>
+  </div>
+
+  <!-- Classic scripts so index.html runs cleanly over both file:// and http:// -->
+  <script src="js/constants.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
